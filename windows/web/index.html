@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Magic Collectie</title>
+<meta name="description" content="Magic: The Gathering collectie-app voor Windows. Start leeg; voeg je eigen kaarten toe. Data op je eigen pc.">
+<meta name="theme-color" content="#100d18">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Magic Collectie">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <img src="icons/icon-192.png" alt="" class="logo">
+  <div class="titelblok">
+    <h1>Magic Collectie</h1>
+    <p id="subtitle">Laden…</p>
+  </div>
+  <div class="header-acties">
+    <button id="header-export" class="knop klein">Exporteer</button>
+  </div>
+</header>
+
+<main id="main">
+  <!-- Collectie -->
+  <section id="tab-collectie" class="tab active">
+    <div class="toolbar">
+      <input id="zoek" type="search" placeholder="Zoek op kaartnaam…" autocomplete="off" aria-label="Zoek op kaartnaam">
+      <div class="chips" id="kleur-chips" role="group" aria-label="Filter op kleur">
+        <button data-kleur="W" class="chip kleur-w">Wit</button>
+        <button data-kleur="U" class="chip kleur-u">Blauw</button>
+        <button data-kleur="B" class="chip kleur-b">Zwart</button>
+        <button data-kleur="R" class="chip kleur-r">Rood</button>
+        <button data-kleur="G" class="chip kleur-g">Groen</button>
+        <button data-kleur="C" class="chip">Kleurloos</button>
+        <button data-kleur="M" class="chip">Meerkleurig</button>
+      </div>
+      <div class="filterrij">
+        <select id="filter-set" aria-label="Filter op set"><option value="">Alle sets</option></select>
+        <select id="filter-rarity" aria-label="Filter op zeldzaamheid">
+          <option value="">Alle zeldzaamheden</option>
+          <option value="common">Common</option>
+          <option value="uncommon">Uncommon</option>
+          <option value="rare">Rare</option>
+          <option value="mythic">Mythic</option>
+          <option value="special">Special</option>
+          <option value="bonus">Bonus</option>
+        </select>
+        <select id="sorteer" aria-label="Sorteren">
+          <option value="waarde">Duurste eerst</option>
+          <option value="naam">Naam A–Z</option>
+          <option value="set">Set</option>
+          <option value="aantal">Meeste exemplaren</option>
+        </select>
+        <label class="toggle"><input type="checkbox" id="filter-foil"> Alleen foil</label>
+      </div>
+      <p id="resultaat-telling" class="telling"></p>
+    </div>
+    <div id="grid" class="grid"></div>
+    <button id="meer-laden" class="knop breed" hidden>Meer kaarten laden</button>
+    <p id="leeg" class="leeg" hidden>Geen kaarten gevonden met deze filters.</p>
+  </section>
+
+  <!-- Toevoegen -->
+  <section id="tab-toevoegen" class="tab">
+    <h2>Kaart toevoegen</h2>
+    <p class="uitleg">Zoek een kaart bij Scryfall, kies de printing die jij hebt, en voeg hem toe aan je collectie.</p>
+    <div class="zoekrij">
+      <input id="toevoeg-zoek" type="search" placeholder="Bijv. Lightning Bolt" autocomplete="off" aria-label="Zoek kaart om toe te voegen">
+      <button id="toevoeg-knop" class="knop primair">Zoek</button>
+    </div>
+    <p id="toevoeg-status" class="telling"></p>
+    <div id="toevoeg-grid" class="grid"></div>
+  </section>
+
+  <!-- Dashboard -->
+  <section id="tab-dashboard" class="tab">
+    <div class="sectiekop"><div><h2>Dashboard</h2><p class="uitleg">Je collectie in één oogopslag.</p></div></div>
+    <div id="dash-stats" class="stats"></div>
+    <div class="actierij">
+      <button id="prijzen-verversen" class="knop primair">Prijzen verversen</button>
+      <button id="dash-export-excel" class="knop">Excel-export</button>
+      <button id="dash-export-csv" class="knop">CSV-export</button>
+    </div>
+    <p id="prijs-status" class="telling"></p>
+    <h3>Duurste kaarten</h3>
+    <div id="dash-top" class="lijst"></div>
+    <h3>Waarde per kleur</h3>
+    <div id="dash-kleuren" class="lijst"></div>
+    <h3>Waarde per set (top 10)</h3>
+    <div id="dash-sets" class="lijst"></div>
+  </section>
+
+  <!-- Commander / EDHREC -->
+  <section id="tab-commander" class="tab">
+    <div class="cmd-hero">
+      <div>
+        <p class="cmd-kicker">Commander · EDH</p>
+        <h2>Commander / EDHREC</h2>
+        <p>Plak een decklijst van EDHREC, Archidekt of Moxfield en zie meteen welke kaarten je al hebt, wat ontbreekt en wat dat kost. Of bouw hier je eigen deck vanuit je collectie.</p>
+        <p class="cmd-eerlijk">Eerlijk over EDHREC: zij hebben geen officiële publieke API, dus de app trekt hun data niet leeg. EDHREC-pagina's open je met één klik, decklijsten plak of importeer je zelf, en alle kaartinfo, art en prijzen in de app komen van Scryfall en je eigen collectie.</p>
+      </div>
+      <div class="cmd-hero-pips" aria-hidden="true"><span class="pip w">W</span><span class="pip u">U</span><span class="pip b">B</span><span class="pip r">R</span><span class="pip g">G</span></div>
+    </div>
+
+    <div class="kaart-blok accent">
+      <h3>Zoek op EDHREC</h3>
+      <div class="zoekrij">
+        <input id="edhrec-zoek" type="search" placeholder="Commander of kaart, bijv. Atraxa, Praetors' Voice" autocomplete="off" aria-label="Zoek op EDHREC">
+      </div>
+      <div class="exportgrid">
+        <button id="edhrec-commander-knop" class="knop primair">Commander op EDHREC ↗</button>
+        <button id="edhrec-kaart-knop" class="knop">Kaart op EDHREC ↗</button>
+        <a class="knop cmd-linkknop" href="https://edhrec.com" target="_blank" rel="noopener">EDHREC-home ↗</a>
+        <button id="edhrec-naar-deck" class="knop">Gebruik als commander</button>
+      </div>
+      <p class="uitleg">Tip: open op EDHREC een deck, kopieer de decklijst en plak hem hieronder. Dan matcht de app hem met je collectie.</p>
+    </div>
+
+    <div class="kaart-blok">
+      <h3>Deck matchen met je collectie</h3>
+      <textarea id="deck-import" rows="9" placeholder="Plak hier een decklijst, één kaart per regel. Bijvoorbeeld:&#10;1 Sol Ring&#10;1 Command Tower&#10;10 Forest"></textarea>
+      <div class="exportgrid">
+        <button id="deck-match-knop" class="knop primair">Match met mijn collectie</button>
+        <label class="knop bestand-knop">Importeer bestand (.txt/.csv)
+          <input id="deck-bestand" type="file" accept=".txt,.csv,text/plain,text/csv" hidden>
+        </label>
+        <button id="deck-voorbeeld" class="knop">Laad een klein voorbeeld</button>
+        <button id="deck-naar-bouwer" class="knop">Zet in deckbouwer</button>
+      </div>
+      <p id="deck-match-status" class="telling"></p>
+      <div id="deck-match-resultaat"></div>
+    </div>
+
+    <div class="kaart-blok">
+      <h3>Eigen deck bouwen</h3>
+      <div class="cmd-bouwer-kop">
+        <input id="deck-naam" type="text" placeholder="Decknaam, bijv. Mijn Commander-deck" aria-label="Decknaam">
+        <input id="deck-commander" type="text" placeholder="Commander, bijv. Atraxa, Praetors' Voice" aria-label="Commander">
+        <button id="deck-commander-zet" class="knop">Zet commander</button>
+      </div>
+      <p id="deck-commander-info" class="telling"></p>
+      <div class="zoekrij">
+        <input id="deck-kaart-zoek" type="search" placeholder="Zoek kaart in je collectie…" autocomplete="off" aria-label="Zoek kaart voor deck">
+        <button id="deck-scryfall-knop" class="knop">Zoek ook op Scryfall</button>
+      </div>
+      <div id="deck-zoek-resultaten" class="cmd-zoeklijst"></div>
+      <div id="deck-bouwer-status"></div>
+      <div id="deck-lijst" class="cmd-decklijst"></div>
+      <div class="exportgrid">
+        <button id="deck-bewaar" class="knop primair">Bewaar deck</button>
+        <button id="deck-leeg" class="knop">Nieuw / leeg deck</button>
+      </div>
+    </div>
+
+    <div class="kaart-blok">
+      <h3>Mijn decks</h3>
+      <div id="deck-bewaard-lijst" class="lijst"></div>
+    </div>
+
+    <div class="kaart-blok accent">
+      <h3>Deck delen en exporteren</h3>
+      <p>Deel het deck dat nu in de bouwer staat, inclusief EDHREC-link voor de commander.</p>
+      <div class="exportgrid">
+        <button id="deck-deel-tekst" class="knop primair">Deel decklijst…</button>
+        <button id="deck-kopieer" class="knop">Kopieer decklijst</button>
+        <button id="deck-export-txt" class="knop">Tekst (.txt)</button>
+        <button id="deck-export-csv" class="knop">CSV</button>
+        <button id="deck-export-excel" class="knop">Excel (.xlsx)</button>
+        <button id="deck-ontbrekend-export" class="knop">Ontbrekende kaarten (.txt)</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Meer -->
+  <section id="tab-meer" class="tab">
+    <h2>Meer</h2>
+    <div class="kaart-blok accent">
+      <h3>Exporteer of deel je collectie</h3>
+      <p>De volledige collectie in één bestand, met naam, set, nummer, zeldzaamheid, foil, aantal, prijs per kaart en totale waarde.</p>
+      <div class="exportgrid">
+        <button id="export-excel-knop" class="knop primair">Excel (.xlsx)</button>
+        <button id="export-knop" class="knop">CSV (ManaBox)</button>
+        <button id="deel-excel-knop" class="knop">Deel Excel…</button>
+        <button id="deel-csv-knop" class="knop">Deel CSV…</button>
+      </div>
+      <p class="uitleg">Excel is netjes opgemaakt met filters, bevroren koprij en een totaalrij. CSV blijft het ManaBox-formaat, zodat je altijd terug kunt naar ManaBox.</p>
+    </div>
+    <div class="kaart-blok">
+      <h3>Back-up in je eigen cloud</h3>
+      <p>Kies zelf waar je back-up staat: een map in <strong>OneDrive</strong>, <strong>Google Drive</strong>, <strong>Dropbox</strong> of een andere map op je pc. De app schrijft daar automatisch een back-up na elke wijziging; je cloudprogramma synchroniseert die map zelf. Geen account of wachtwoord nodig in deze app.</p>
+      <p id="cloud-status" class="telling"></p>
+      <div class="exportgrid">
+        <button id="cloud-kies-knop" class="knop primair">Kies back-upmap…</button>
+        <button id="cloud-backup-knop" class="knop">Back-up nu maken</button>
+        <button id="cloud-herstel-knop" class="knop">Terugzetten uit back-up</button>
+      </div>
+      <p class="uitleg">Tip: maak in je cloud een map <em>Magic Collectie</em> en kies die. Overstappen naar een andere pc: installeer de app, kies dezelfde cloudmap en druk op <em>Terugzetten uit back-up</em>.</p>
+    </div>
+    <div class="kaart-blok">
+      <h3>Importeren en lokale data</h3>
+      <p>Je collectie staat <strong>op deze pc</strong> in deze app. Er gaat niets naar een account van iemand anders. Alleen kaart-art en prijzen komen van Scryfall.</p>
+      <p id="sync-status" class="telling"></p>
+      <label class="knop breed bestand-knop">Importeer CSV
+        <input id="import-bestand" type="file" accept=".csv,text/csv" hidden>
+      </label>
+    </div>
+    <div class="kaart-blok">
+      <h3>Over deze app</h3>
+      <p>Prijzen zijn de Cardmarket-trendprijs via Scryfall, geen live notering van Cardmarket zelf. Niet-officiële fan-app, niet verbonden aan Wizards of the Coast of ManaBox.</p>
+      <p id="versie-info" class="telling"></p>
+    </div>
+  </section>
+</main>
+
+<nav class="tabbar" aria-label="Hoofdmenu">
+  <button data-tab="collectie" class="actief"><span class="tab-icoon">▦</span>Collectie</button>
+  <button data-tab="toevoegen"><span class="tab-icoon">＋</span>Toevoegen</button>
+  <button data-tab="dashboard"><span class="tab-icoon">◈</span>Dashboard</button>
+  <button data-tab="commander"><span class="tab-icoon">♛</span>Commander</button>
+  <button data-tab="meer"><span class="tab-icoon">☰</span>Meer</button>
+</nav>
+
+<div id="sheet-achtergrond" hidden>
+  <div id="sheet" role="dialog" aria-modal="true"></div>
+</div>
+<div id="toast" hidden></div>
+
+<script src="seed.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

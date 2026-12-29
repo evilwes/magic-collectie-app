@@ -1,0 +1,34 @@
+{
+  "author": "Magic Collectie",
+  "build": {
+    "appId": "nl.magiccollectie.windows",
+    "files": [
+      "main.js",
+      "preload.js",
+      "web/**/*",
+      "build/icon.png"
+    ],
+    "portable": {
+      "artifactName": "MagicCollectie-${version}-windows.exe"
+    },
+    "productName": "Magic Collectie",
+    "win": {
+      "artifactName": "MagicCollectie-${version}-windows.exe",
+      "icon": "build/icon.png",
+      "target": "portable"
+    }
+  },
+  "description": "Magic: The Gathering collectie-app voor Windows. Start met een lege collectie; voeg je eigen kaarten toe.",
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^26.0.0"
+  },
+  "license": "UNLICENSED",
+  "main": "main.js",
+  "name": "magic-collectie",
+  "scripts": {
+    "dist": "electron-builder --win portable --x64",
+    "start": "electron ."
+  },
+  "version": "1.2.0"
+}
