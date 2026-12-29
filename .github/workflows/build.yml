@@ -1,0 +1,61 @@
+name: Magic Collectie downloadpagina
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Iconen herstellen uit base64
+        shell: pwsh
+        run: |
+          Get-ChildItem -Recurse -Filter *.png.b64 | ForEach-Object {
+            $doel = $_.FullName -replace '\.b64$',''
+            [IO.File]::WriteAllBytes($doel, [Convert]::FromBase64String((Get-Content $_.FullName -Raw)))
+            Remove-Item $_.FullName
+          }
+      - name: Windows-app bouwen
+        working-directory: windows
+        run: |
+          npm install
+          npm run dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-exe
+          path: windows/dist/MagicCollectie-1.2.0-windows.exe
+  macos:
+    runs-on: macos-15-intel
+    steps:
+      - uses: actions/checkout@v4
+      - name: Mac-app en DMG bouwen
+        run: bash mac/build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mac-dmg
+          path: mac/MagicCollectie-1.2.0-macos-arm64.dmg
+  release:
+    needs: [windows, macos]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          merge-multiple: true
+      - name: Publish release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.2.0
+          name: Magic Collectie 1.2.0 (Windows en Mac)
+          body: |
+            Download Magic Collectie voor Windows (.exe) of Mac (.dmg).
+            De app start met een lege collectie; voeg je eigen kaarten toe.
+            Installatie-uitleg staat op de startpagina van deze repo.
+          files: |
+            MagicCollectie-1.2.0-windows.exe
+            MagicCollectie-1.2.0-macos-arm64.dmg
