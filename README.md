@@ -9,8 +9,8 @@ nodig en er wordt niets naar iemand anders gestuurd.
 
 | Apparaat | Download | Vereist |
 |---|---|---|
-| 🪟 Windows | **[MagicCollectie-1.2.0-windows.exe](https://github.com/evilwes/magic-collectie-app/releases/download/v1.2.0/MagicCollectie-1.2.0-windows.exe)** | Windows 10 of 11 (64-bit) |
-| 🍎 Mac | **[MagicCollectie-1.2.0-macos-arm64.dmg](https://github.com/evilwes/magic-collectie-app/releases/download/v1.2.0/MagicCollectie-1.2.0-macos-arm64.dmg)** | Mac met Apple Silicon (M1 of nieuwer), macOS 13 of nieuwer |
+| 🪟 Windows | **[MagicCollectie-1.3.0-windows.exe](https://github.com/evilwes/magic-collectie-app/releases/download/v1.3.0/MagicCollectie-1.3.0-windows.exe)** | Windows 10 of 11 (64-bit) |
+| 🍎 Mac | **[MagicCollectie-1.3.0-macos-arm64.dmg](https://github.com/evilwes/magic-collectie-app/releases/download/v1.3.0/MagicCollectie-1.3.0-macos-arm64.dmg)** | Mac met Apple Silicon (M1 of nieuwer), macOS 13 of nieuwer |
 
 Alle versies staan ook op de [Releases-pagina](https://github.com/evilwes/magic-collectie-app/releases).
 
@@ -34,7 +34,7 @@ Alle versies staan ook op de [Releases-pagina](https://github.com/evilwes/magic-
 
 ## 🪟 Installeren op Windows
 
-1. Download `MagicCollectie-1.2.0-windows.exe`.
+1. Download `MagicCollectie-1.3.0-windows.exe`.
 2. Dubbelklik op het bestand. Er hoeft niets geïnstalleerd te worden.
 3. **Windows-waarschuwing (SmartScreen):** Windows zegt waarschijnlijk
    *"Windows heeft uw pc beveiligd"* en dat de app van een onbekende
@@ -44,7 +44,7 @@ Alle versies staan ook op de [Releases-pagina](https://github.com/evilwes/magic-
 
 ## 🍎 Installeren op Mac
 
-1. Download `MagicCollectie-1.2.0-macos-arm64.dmg` en open hem.
+1. Download `MagicCollectie-1.3.0-macos-arm64.dmg` en open hem.
 2. Sleep **Magic Collectie** naar de map **Programma's**.
 3. **Eerste start:** klik met de rechtermuisknop (of Ctrl-klik) op de app en
    kies **Open**, bevestig daarna nog een keer met **Open**. Zie je alleen

@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Magic Collectie</title>
-<meta name="description" content="Magic: The Gathering collectie-app voor Windows. Start leeg; voeg je eigen kaarten toe. Data op je eigen pc.">
+<meta name="description" content="Magic: The Gathering collectie-app. Start leeg, data op je eigen apparaat.">
 <meta name="theme-color" content="#100d18">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Magic Collectie">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="stylesheet" href="styles.css">
 </head>
@@ -123,7 +124,7 @@
 
     <div class="kaart-blok">
       <h3>Deck matchen met je collectie</h3>
-      <textarea id="deck-import" rows="9" placeholder="Plak hier een decklijst, één kaart per regel. Bijvoorbeeld:&#10;1 Sol Ring&#10;1 Command Tower&#10;10 Forest"></textarea>
+      <textarea id="deck-import" rows="9" placeholder="Plak hier een decklijst, één kaart per regel. Bijvoorbeeld:&#10;1 Sol Ring&#10;1 Sol Ring&#10;10 Forest"></textarea>
       <div class="exportgrid">
         <button id="deck-match-knop" class="knop primair">Match met mijn collectie</button>
         <label class="knop bestand-knop">Importeer bestand (.txt/.csv)
@@ -139,7 +140,7 @@
     <div class="kaart-blok">
       <h3>Eigen deck bouwen</h3>
       <div class="cmd-bouwer-kop">
-        <input id="deck-naam" type="text" placeholder="Decknaam, bijv. Mijn Commander-deck" aria-label="Decknaam">
+        <input id="deck-naam" type="text" placeholder="Decknaam, bijv. Atraxa Combo" aria-label="Decknaam">
         <input id="deck-commander" type="text" placeholder="Commander, bijv. Atraxa, Praetors' Voice" aria-label="Commander">
         <button id="deck-commander-zet" class="knop">Zet commander</button>
       </div>
@@ -176,6 +177,94 @@
     </div>
   </section>
 
+  <!-- Explore -->
+  <section id="tab-explore" class="tab">
+    <div class="cmd-hero exp-hero">
+      <div>
+        <p class="cmd-kicker">Explore · Decks ontdekken</p>
+        <h2>Explore</h2>
+        <p>Blader door decks zoals op een decksite: zoek op commander, kaartnaam of decknaam, filter op formaat en bracket, en zie op elke deckkaart meteen hoeveel kaarten je al hebt. Klik een deck open en het staat direct gematcht in het Commander-tabblad.</p>
+        <p class="cmd-eerlijk">Eerlijk over de bron: dit is geen kopie van Moxfield en de app haalt geen decks uit hun database, want daar is geen officiële publieke API voor. De decks hier komen van jou: je eigen bewaarde decks en decklijsten die je zelf plakt of importeert. Live zoeken bij anderen doe je met de knoppen hieronder, die openen Moxfield en EDHREC in je browser.</p>
+      </div>
+      <div class="cmd-hero-pips" aria-hidden="true"><span class="pip w">W</span><span class="pip u">U</span><span class="pip b">B</span><span class="pip r">R</span><span class="pip g">G</span></div>
+    </div>
+
+    <div class="kaart-blok accent">
+      <h3>Live zoeken op Moxfield en EDHREC</h3>
+      <div class="zoekrij">
+        <input id="explore-live-zoek" type="search" placeholder="Commander, kaart of decknaam, bijv. Atraxa" autocomplete="off" aria-label="Live zoeken op Moxfield en EDHREC">
+      </div>
+      <div class="exportgrid">
+        <button id="explore-moxfield-knop" class="knop primair">Decks op Moxfield ↗</button>
+        <button id="explore-edhrec-knop" class="knop">Commander op EDHREC ↗</button>
+        <a class="knop cmd-linkknop" href="https://moxfield.com/decks/public" target="_blank" rel="noopener">Moxfield Explore ↗</a>
+        <a class="knop cmd-linkknop" href="https://edhrec.com" target="_blank" rel="noopener">EDHREC-home ↗</a>
+      </div>
+      <p class="uitleg">Tip: open daar een deck dat je mooi vindt, kopieer de decklijst en voeg hem hieronder toe aan Explore. Dan matcht de app hem met je collectie.</p>
+    </div>
+
+    <div class="toolbar exp-toolbar">
+      <input id="explore-zoek" type="search" placeholder="Zoek in Explore op deck, commander, kaart of maker…" autocomplete="off" aria-label="Zoek in Explore">
+      <div class="filterrij exp-filterrij">
+        <select id="explore-formaat" aria-label="Filter op formaat">
+          <option value="">Alle formaten</option>
+          <option>Commander</option><option>Modern</option><option>Pioneer</option>
+          <option>Standard</option><option>Legacy</option><option>Vintage</option>
+          <option>Pauper</option><option>Anders</option>
+        </select>
+        <select id="explore-bracket" aria-label="Filter op bracket">
+          <option value="">Alle brackets</option>
+          <option value="1">Bracket 1</option><option value="2">Bracket 2</option>
+          <option value="3">Bracket 3</option><option value="4">Bracket 4</option>
+          <option value="5">Bracket 5</option><option value="onbekend">Bracket onbekend</option>
+        </select>
+        <select id="explore-bron" aria-label="Filter op bron">
+          <option value="">Alle bronnen</option>
+          <option value="mijn">Mijn decks</option>
+          <option value="geimporteerd">Geïmporteerd</option>
+          <option value="voorbeeld">Voorbeeld</option>
+        </select>
+        <select id="explore-sorteer" aria-label="Sorteren">
+          <option value="nieuw">Nieuwste eerst</option>
+          <option value="bezit">Meeste in bezit</option>
+          <option value="ontbrekend">Goedkoopste aanvulling</option>
+          <option value="naam">Naam A–Z</option>
+        </select>
+      </div>
+      <p id="explore-telling" class="telling"></p>
+    </div>
+    <div id="explore-grid" class="exp-grid"></div>
+    <p id="explore-leeg" class="leeg" hidden>Geen decks gevonden met deze filters. Voeg hieronder een decklijst toe, of bewaar een deck in het Commander-tabblad.</p>
+
+    <div class="kaart-blok">
+      <h3>Deck toevoegen aan Explore</h3>
+      <p>Plak een decklijst van Moxfield, EDHREC, Archidekt of ergens anders. De app leest commander en kaarten eruit en zet het deck als kaart in Explore, met match tegen je collectie.</p>
+      <div class="exp-formulier">
+        <input id="explore-nieuw-naam" type="text" placeholder="Decknaam (leeg = commander + deck)" aria-label="Decknaam">
+        <input id="explore-nieuw-maker" type="text" placeholder="Maker, bijv. de Moxfield-gebruiker" aria-label="Maker">
+        <select id="explore-nieuw-formaat" aria-label="Formaat">
+          <option>Commander</option><option>Modern</option><option>Pioneer</option>
+          <option>Standard</option><option>Legacy</option><option>Vintage</option>
+          <option>Pauper</option><option>Anders</option>
+        </select>
+        <select id="explore-nieuw-bracket" aria-label="Bracket">
+          <option value="">Bracket onbekend</option>
+          <option value="1">Bracket 1</option><option value="2">Bracket 2</option>
+          <option value="3">Bracket 3</option><option value="4">Bracket 4</option>
+          <option value="5">Bracket 5</option>
+        </select>
+      </div>
+      <textarea id="explore-nieuw-lijst" rows="8" placeholder="Plak hier de decklijst, één kaart per regel. Bijvoorbeeld:&#10;Commander&#10;1 Sol Ring&#10;&#10;Deck&#10;1 Sol Ring&#10;10 Forest"></textarea>
+      <div class="exportgrid">
+        <button id="explore-toevoegen-knop" class="knop primair">Voeg toe aan Explore</button>
+        <label class="knop bestand-knop">Importeer bestand (.txt/.csv)
+          <input id="explore-bestand" type="file" accept=".txt,.csv,text/plain,text/csv" hidden>
+        </label>
+      </div>
+      <p id="explore-status" class="telling"></p>
+    </div>
+  </section>
+
   <!-- Meer -->
   <section id="tab-meer" class="tab">
     <h2>Meer</h2>
@@ -191,23 +280,31 @@
       <p class="uitleg">Excel is netjes opgemaakt met filters, bevroren koprij en een totaalrij. CSV blijft het ManaBox-formaat, zodat je altijd terug kunt naar ManaBox.</p>
     </div>
     <div class="kaart-blok">
-      <h3>Back-up in je eigen cloud</h3>
-      <p>Kies zelf waar je back-up staat: een map in <strong>OneDrive</strong>, <strong>Google Drive</strong>, <strong>Dropbox</strong> of een andere map op je pc. De app schrijft daar automatisch een back-up na elke wijziging; je cloudprogramma synchroniseert die map zelf. Geen account of wachtwoord nodig in deze app.</p>
-      <p id="cloud-status" class="telling"></p>
+      <h3>iCloud-back-up</h3>
+      <p>Bewaar een back-up in je eigen <strong>iCloud Drive</strong>, in de map <em>Magic Collectie</em>. Zo staat dezelfde back-up op je MacBook en Mac mini.</p>
+      <p class="uitleg">Dit is een back-up, geen live synchronisatie: de app werkt altijd met de collectie op deze Mac. Terugzetten vervangt die collectie door de back-up.</p>
+      <p id="icloud-status" class="telling"></p>
       <div class="exportgrid">
-        <button id="cloud-kies-knop" class="knop primair">Kies back-upmap…</button>
-        <button id="cloud-backup-knop" class="knop">Back-up nu maken</button>
-        <button id="cloud-herstel-knop" class="knop">Terugzetten uit back-up</button>
+        <button id="icloud-backup-knop" class="knop primair">Back-up naar iCloud</button>
+        <button id="icloud-herstel-knop" class="knop">Terugzetten uit iCloud</button>
       </div>
-      <p class="uitleg">Tip: maak in je cloud een map <em>Magic Collectie</em> en kies die. Overstappen naar een andere pc: installeer de app, kies dezelfde cloudmap en druk op <em>Terugzetten uit back-up</em>.</p>
     </div>
     <div class="kaart-blok">
       <h3>Importeren en lokale data</h3>
-      <p>Je collectie staat <strong>op deze pc</strong> in deze app. Er gaat niets naar een account van iemand anders. Alleen kaart-art en prijzen komen van Scryfall.</p>
+      <p>Je collectie staat <strong>op dit apparaat</strong> in deze app. Er gaat niets naar Muse of een account van iemand anders. Alleen kaart-art en prijzen komen van Scryfall.</p>
       <p id="sync-status" class="telling"></p>
       <label class="knop breed bestand-knop">Importeer CSV
         <input id="import-bestand" type="file" accept=".csv,text/csv" hidden>
       </label>
+    </div>
+    <div class="kaart-blok">
+      <h3>Installeren als app</h3>
+      <ul class="stappen">
+        <li><strong>iPhone:</strong> open deze pagina in Safari → deelknop → <em>Zet op beginscherm</em>.</li>
+        <li><strong>Mac:</strong> Safari → <em>Archief → Voeg toe aan Dock</em>, of gebruik de Mac-app uit het pakket.</li>
+        <li><strong>PC / Legion Go S:</strong> gebruik de Linux-installatie uit het pakket, of Chromium → <em>Pagina installeren als app</em>.</li>
+      </ul>
+      <button id="installeer-knop" class="knop primair breed" hidden>Installeer deze app</button>
     </div>
     <div class="kaart-blok">
       <h3>Over deze app</h3>
@@ -222,6 +319,7 @@
   <button data-tab="toevoegen"><span class="tab-icoon">＋</span>Toevoegen</button>
   <button data-tab="dashboard"><span class="tab-icoon">◈</span>Dashboard</button>
   <button data-tab="commander"><span class="tab-icoon">♛</span>Commander</button>
+  <button data-tab="explore"><span class="tab-icoon">◎</span>Explore</button>
   <button data-tab="meer"><span class="tab-icoon">☰</span>Meer</button>
 </nav>
 

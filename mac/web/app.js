@@ -3,7 +3,7 @@
    Data staat lokaal in IndexedDB op dit apparaat.
    Optioneel: draait de app vanaf de eigen server (server.py),
    dan synchroniseert hij via /api/collection op die server. */
-const APP_VERSIE = "1.2.0";
+const APP_VERSIE = "1.3.0";
 const $ = (s) => document.querySelector(s);
 const eur = (v) => v == null ? "geen prijs" :
   "€" + Number(v).toLocaleString("nl-NL", {minimumFractionDigits: 2, maximumFractionDigits: 2});
@@ -132,6 +132,7 @@ function verversAlles() {
     `${t.kaarten.toLocaleString("nl-NL")} kaarten · ${eur(t.waarde)}`;
   pasFiltersToe();
   bouwDashboard();
+  if (typeof tekenExplore === "function") tekenExplore();
 }
 
 /* ---------- Collectie ---------- */
@@ -170,12 +171,13 @@ function pasFiltersToe() {
 function kaartHtml(r) {
   const foil = r.foil !== "normal" ? `<span class="badge foil">${esc(r.foil)}</span>` : "";
   const aantal = r.qty > 1 ? `<span class="badge">${r.qty}×</span>` : "";
-  return `<button class="kaart" data-key="${esc(r.key)}">
+  return `<div class="kaart" data-key="${esc(r.key)}" role="button" tabindex="0" aria-label="${esc(r.name)} openen">
+    <button class="kaart-verwijder" data-verwijder-key="${esc(r.key)}" aria-label="${esc(r.name)} verwijderen uit collectie" title="Verwijderen uit collectie">✕</button>
     <img loading="lazy" src="${artUrl(r.id, "small")}" alt="${esc(r.name)}">
     <div class="info"><div class="naam">${esc(r.name)}${aantal}${foil}</div>
     <div class="meta">${esc(r.setName)} · #${esc(r.num)} · ${esc(r.rarity)}</div>
     <div class="prijs">${eur(r.price)}${r.qty > 1 && r.price != null ? ` <span class="meta">(${eur(r.price * r.qty)} totaal)</span>` : ""}</div></div>
-  </button>`;
+  </div>`;
 }
 function tekenGrid() {
   const zichtbaar = gefilterd.slice(0, toonAantal);
@@ -185,8 +187,29 @@ function tekenGrid() {
   const kaarten = gefilterd.reduce((s, r) => s + r.qty, 0);
   $("#resultaat-telling").textContent =
     `${gefilterd.length.toLocaleString("nl-NL")} printings · ${kaarten.toLocaleString("nl-NL")} kaarten`;
-  document.querySelectorAll("#grid .kaart").forEach((el) =>
-    el.addEventListener("click", () => openDetail(el.dataset.key)));
+  document.querySelectorAll("#grid .kaart").forEach((el) => {
+    el.addEventListener("click", () => openDetail(el.dataset.key));
+    el.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openDetail(el.dataset.key); }
+    });
+  });
+  document.querySelectorAll("#grid [data-verwijder-key]").forEach((el) =>
+    el.addEventListener("click", (e) => {
+      e.stopPropagation(); verwijderKaart(el.dataset.verwijderKey);
+    }));
+}
+
+/* Kaart verwijderen uit de collectie, altijd met bevestiging zodat een
+   misklik niets weghaalt. Gebruikt door het raster en het kaartdetail. */
+async function verwijderKaart(key) {
+  const r = rows.find((x) => x.key === key);
+  if (!r) return false;
+  const aantalTekst = r.qty > 1 ? `alle ${r.qty} exemplaren van ` : "";
+  if (!confirm(`${aantalTekst}"${r.name}" (${r.setName} #${r.num}${r.foil !== "normal" ? ", " + r.foil : ""}) echt verwijderen uit je collectie?`)) return false;
+  rows = rows.filter((x) => x.key !== key);
+  await bewaar(); bouwSetFilter(); verversAlles();
+  toast(`${r.name} verwijderd uit je collectie`);
+  return true;
 }
 
 /* ---------- Detail ---------- */
@@ -216,11 +239,11 @@ function openDetail(key) {
     <div class="sheet-knoppen">
       <a class="knop breed" style="text-align:center;text-decoration:none" target="_blank" rel="noopener"
          href="https://scryfall.com/card/${encodeURIComponent(r.set)}/${encodeURIComponent(r.num)}">Bekijk op Scryfall</a>
-      <button class="knop gevaar" id="verwijder">Verwijder uit collectie</button>
+      <button class="knop gevaar" id="verwijder">🗑 Verwijder deze kaart uit collectie</button>
       <button class="knop" id="sluit">Sluiten</button>
     </div>`);
   const zetAantal = async (nieuw) => {
-    if (nieuw < 1) return;
+    if (nieuw < 1) { if (await verwijderKaart(key)) sluitSheet(); return; }
     r.qty = nieuw; $("#aantal").textContent = nieuw;
     await bewaar(); verversAlles();
   };
@@ -228,10 +251,7 @@ function openDetail(key) {
   $("#min").onclick = () => zetAantal(r.qty - 1);
   $("#sluit").onclick = sluitSheet;
   $("#verwijder").onclick = async () => {
-    if (!confirm(`"${r.name}" (${r.setName}) echt verwijderen uit je collectie?`)) return;
-    rows = rows.filter((x) => x.key !== key);
-    await bewaar(); sluitSheet(); verversAlles();
-    toast("Kaart verwijderd");
+    if (await verwijderKaart(key)) sluitSheet();
   };
 }
 
@@ -723,6 +743,8 @@ function parseDecklist(tekst) {
       .replace(/\s+\([A-Za-z0-9]{2,6}\)\s+[A-Za-z0-9★-]+\s*$/,"")
       .replace(/\s+\([A-Za-z0-9]{2,6}\)\s*$/,"").replace(/\s+#[^\s]+$/,"").trim();
     if (!rest || /^(total|totaal)\b/i.test(rest)) continue;
+    if (/^(commander op edhrec|edhrec|moxfield|archidekt)\s*:/i.test(rest)) continue;
+    if (/^https?:\/\//i.test(rest)) continue;
     if (sectie === "commander" && !commander) commander = rest;
     voegToe(rest, aantal);
   }
@@ -977,6 +999,7 @@ function tekenBewaardeDecks() {
     bewaarDecksLijst(bewaardeDecks().filter((x)=>String(x.id)!==b.dataset.deckVerwijder));
     tekenBewaardeDecks();
   });
+  if (typeof tekenExplore === "function") tekenExplore();
 }
 function deckTekst(deck=huidigDeck) {
   const regels = [];
@@ -1059,8 +1082,9 @@ $("#deck-bestand").addEventListener("change", async (e)=>{
   } else $("#deck-import").value=tekst;
   await matchIngeplaktDeck();
 });
+const VOORBEELD_DECK_TEKST = "Commander\n1 Sol Ring\n\nDeck\n1 Arcane Signet\n1 Command Tower\n10 Forest\n10 Island";
 $("#deck-voorbeeld").addEventListener("click", async ()=>{
-  $("#deck-import").value = "Commander\n1 Sol Ring\n\nDeck\n1 Arcane Signet\n1 Command Tower\n10 Forest\n10 Island";
+  $("#deck-import").value = VOORBEELD_DECK_TEKST;
   await matchIngeplaktDeck();
 });
 $("#deck-naar-bouwer").addEventListener("click", async ()=>{
@@ -1159,6 +1183,224 @@ $("#deck-ontbrekend-export").addEventListener("click", ()=>{
   const tekst=match.ontbrekend.map((r)=>`${r.ontbreekt} ${r.name}`).join("\n")+
     `\n\nTotaal ontbrekend: ${match.ontbrekendAantal} kaarten, ongeveer ${eur(match.ontbrekendPrijs)} (Cardmarket-trend via Scryfall).`;
   downloadBlob(new Blob([tekst],{type:"text/plain"}), deckBestandsnaam()+"-ontbrekend.txt"); });
+/* ---------- Explore ----------
+   Eigen Explore-tabblad in de geest van een decksite, geen kopie van
+   Moxfield: hun ontwerp en deckdatabase zijn van hen en er is geen
+   officiële publieke API, dus de app scrape't of trekt niets leeg.
+   Decks hier komen van de gebruiker zelf: eigen bewaarde decks en
+   decklijsten die hij plakt of importeert. Live zoeken opent Moxfield
+   en EDHREC in de browser. Kaartinfo, art en prijzen komen van
+   Scryfall en de eigen collectie. */
+const moxfieldExploreUrl = (q) => "https://moxfield.com/decks/public" +
+  (q ? "?filter=" + encodeURIComponent(q) : "");
+function exploreImportDecks() {
+  try { return JSON.parse(localStorage.getItem("magic-explore-decks") || "[]"); }
+  catch (e) { return []; }
+}
+function bewaarExploreDecks(lijst) {
+  try { localStorage.setItem("magic-explore-decks", JSON.stringify(lijst)); } catch (e) {}
+}
+function voorbeeldDeck() {
+  const parsed = parseDecklist(VOORBEELD_DECK_TEKST);
+  return {id: "voorbeeld", bron: "voorbeeld", maker: "Voorbeeld",
+    name: (parsed.commander || "Voorbeeld") + " (voorbeeld)",
+    commander: parsed.commander, formaat: "Commander", bracket: "",
+    cards: parsed.cards, toegevoegdOp: 0};
+}
+function alleExploreDecks() {
+  const eigen = bewaardeDecks().map((d) => ({...d, bron: "mijn", maker: "Ik",
+    formaat: d.formaat || "Commander", bracket: d.bracket || "",
+    toegevoegdOp: d.toegevoegdOp || d.id || 0}));
+  const geimporteerd = exploreImportDecks().map((d) => ({...d, bron: "geimporteerd"}));
+  return [...eigen, ...geimporteerd, voorbeeldDeck()];
+}
+function exploreMatch(deck) { return matchDeck(deck.cards || [], scryfallCache); }
+function filterExploreDecks(decks, {zoek = "", formaat = "", bracket = "", bron = "", sorteer = "nieuw"} = {}) {
+  const q = normNaam(zoek);
+  const uit = decks.filter((d) => {
+    if (formaat && (d.formaat || "Commander") !== formaat) return false;
+    if (bracket === "onbekend" && d.bracket) return false;
+    if (bracket && bracket !== "onbekend" && String(d.bracket || "") !== bracket) return false;
+    if (bron && d.bron !== bron) return false;
+    if (q) {
+      const hooi = [d.name, d.commander, d.maker,
+        ...(d.cards || []).map((k) => k.name)].map(normNaam).join("\n");
+      if (!hooi.includes(q)) return false;
+    }
+    return true;
+  }).map((d) => ({deck: d, match: exploreMatch(d)}));
+  const pct = (x) => x.match.totaal ? x.match.heb / x.match.totaal : 0;
+  if (sorteer === "bezit") uit.sort((a, b) => pct(b) - pct(a) || b.match.heb - a.match.heb);
+  else if (sorteer === "ontbrekend") uit.sort((a, b) =>
+    a.match.ontbrekendPrijs - b.match.ontbrekendPrijs);
+  else if (sorteer === "naam") uit.sort((a, b) =>
+    String(a.deck.name || "").localeCompare(String(b.deck.name || "")));
+  else uit.sort((a, b) => (b.deck.toegevoegdOp || 0) - (a.deck.toegevoegdOp || 0));
+  return uit;
+}
+function commanderArtId(deck) {
+  const naam = deck.commander || deck.cards?.[0]?.name || "";
+  const rij = rows.find((r) => normNaam(r.name) === normNaam(naam) ||
+    normNaam(voorNaam(r.name)) === normNaam(voorNaam(naam)));
+  return rij?.id || scryfallCache[normNaam(naam)]?.id ||
+    scryfallCache[normNaam(voorNaam(naam))]?.id || null;
+}
+function commanderCi(deck) {
+  const naam = deck.commander || "";
+  const rij = rows.find((r) => normNaam(r.name) === normNaam(naam));
+  return rij?.ci || scryfallCache[normNaam(naam)]?.ci || [];
+}
+const BRON_LABEL = {mijn: "Mijn deck", geimporteerd: "Geïmporteerd", voorbeeld: "Voorbeeld"};
+function exploreDeckHtml({deck, match}) {
+  const artId = commanderArtId(deck);
+  const pct = match.totaal ? Math.round(match.heb / match.totaal * 100) : 0;
+  const datum = deck.toegevoegdOp
+    ? new Date(deck.toegevoegdOp).toLocaleDateString("nl-NL") : "";
+  return `<div class="exp-deck" data-explore-open="${esc(deck.bron)}:${esc(deck.id)}"
+      role="button" tabindex="0" aria-label="${esc(deck.name || "Deck")} openen in Commander">
+    <div class="exp-art">
+      ${artId ? `<img loading="lazy" src="${artUrl(artId, "art_crop")}" alt="">`
+              : '<div class="exp-art-leeg">♛</div>'}
+      <div class="exp-badges">
+        <span class="exp-badge">${esc(deck.formaat || "Commander")}</span>
+        ${deck.bracket ? `<span class="exp-badge">Bracket ${esc(deck.bracket)}</span>` : ""}
+        <span class="exp-badge bron">${esc(BRON_LABEL[deck.bron] || deck.bron)}</span>
+      </div>
+    </div>
+    <div class="exp-info">
+      <div class="exp-naam">${esc(deck.name || "Naamloos deck")}</div>
+      <div class="exp-commander">${pipsHtml(commanderCi(deck))}
+        <span>${esc(deck.commander || "geen commander")}</span></div>
+      <div class="exp-maker">door ${esc(deck.maker || "onbekend")}${datum ? " · " + datum : ""} · ${match.totaal} kaarten</div>
+      <div class="exp-match">
+        <div class="exp-balk"><div class="exp-balk-vulling" style="width:${pct}%"></div></div>
+        <div class="exp-match-tekst"><strong>${match.heb} van ${match.totaal} in bezit (${pct}%)</strong>${
+          match.ontbrekendAantal
+            ? ` · ontbreekt ${match.ontbrekendAantal} voor ± ${eur(match.ontbrekendPrijs)}`
+            : " · compleet in je collectie 🎉"}</div>
+      </div>
+      <div class="exp-acties">
+        <button class="knop primair klein" data-explore-open-knop="${esc(deck.bron)}:${esc(deck.id)}">Open in Commander</button>
+        ${deck.bron === "geimporteerd"
+          ? `<button class="knop gevaar klein" data-explore-verwijder="${esc(deck.id)}">Verwijder</button>` : ""}
+      </div>
+    </div>
+  </div>`;
+}
+function tekenExplore() {
+  const opties = {
+    zoek: $("#explore-zoek").value, formaat: $("#explore-formaat").value,
+    bracket: $("#explore-bracket").value, bron: $("#explore-bron").value,
+    sorteer: $("#explore-sorteer").value,
+  };
+  const uit = filterExploreDecks(alleExploreDecks(), opties);
+  $("#explore-grid").innerHTML = uit.map(exploreDeckHtml).join("");
+  $("#explore-leeg").hidden = uit.length > 0;
+  $("#explore-telling").textContent =
+    `${uit.length} ${uit.length === 1 ? "deck" : "decks"} in Explore`;
+  document.querySelectorAll("[data-explore-open]").forEach((el) => {
+    el.addEventListener("click", () => openExploreDeck(el.dataset.exploreOpen));
+    el.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault(); openExploreDeck(el.dataset.exploreOpen);
+      }
+    });
+  });
+  document.querySelectorAll("[data-explore-verwijder]").forEach((el) =>
+    el.addEventListener("click", (e) => {
+      e.stopPropagation();
+      const deck = exploreImportDecks().find((d) => String(d.id) === el.dataset.exploreVerwijder);
+      if (!confirm(`"${deck?.name || "Dit deck"}" verwijderen uit Explore?`)) return;
+      bewaarExploreDecks(exploreImportDecks().filter(
+        (d) => String(d.id) !== el.dataset.exploreVerwijder));
+      tekenExplore(); toast("Deck verwijderd uit Explore");
+    }));
+  // Art voor commanders die niet in de collectie zitten rustig bijhalen.
+  const zonderArt = [...new Set(uit.map((x) => x.deck.commander).filter(Boolean))]
+    .filter((n) => !commanderArtId({commander: n, cards: []}));
+  if (zonderArt.length) haalScryfallInfo(zonderArt).then(() => {
+    if (zonderArt.some((n) => commanderArtId({commander: n, cards: []}))) tekenExplore();
+  });
+}
+async function openExploreDeck(sleutel) {
+  const [bron, ...rest] = String(sleutel).split(":");
+  const id = rest.join(":");
+  const deck = alleExploreDecks().find(
+    (d) => d.bron === bron && String(d.id) === id);
+  if (!deck) return;
+  huidigDeck = {id: bron === "mijn" ? deck.id : null,
+    name: deck.name || "", commander: deck.commander || "",
+    cards: JSON.parse(JSON.stringify(deck.cards || []))};
+  $("#deck-import").value = (deck.commander
+    ? "Commander\n1 " + deck.commander + "\n\nDeck\n" : "") +
+    huidigDeck.cards.filter((k) => normNaam(k.name) !== normNaam(deck.commander || ""))
+      .map((k) => `${k.qty} ${k.name}`).join("\n");
+  document.querySelector('[data-tab="commander"]').click();
+  await haalScryfallInfo(huidigDeck.cards.map((k) => k.name));
+  tekenBouwer();
+  await matchIngeplaktDeck();
+  toast(`"${deck.name || "Deck"}" staat gematcht in Commander`);
+}
+function voegExploreDeckToe({naam, maker, formaat, bracket, tekst}) {
+  const parsed = parseDecklist(tekst);
+  if (!parsed.cards.length) return null;
+  const deck = {
+    id: Date.now(), name: (naam || "").trim() ||
+      (parsed.commander ? parsed.commander + " deck" : "Geïmporteerd deck"),
+    maker: (maker || "").trim() || "onbekend",
+    commander: parsed.commander || "", formaat: formaat || "Commander",
+    bracket: bracket || "", cards: parsed.cards, toegevoegdOp: Date.now(),
+  };
+  bewaarExploreDecks([deck, ...exploreImportDecks()]);
+  return deck;
+}
+["explore-zoek", "explore-formaat", "explore-bracket", "explore-bron", "explore-sorteer"]
+  .forEach((id) => $("#" + id).addEventListener("input", tekenExplore));
+$("#explore-moxfield-knop").addEventListener("click", () => {
+  const q = $("#explore-live-zoek").value.trim();
+  openExtern(moxfieldExploreUrl(q));
+});
+$("#explore-edhrec-knop").addEventListener("click", () => {
+  const q = $("#explore-live-zoek").value.trim();
+  if (!q) return toast("Typ eerst een commander");
+  openExtern(edhrecCommanderUrl(q));
+});
+$("#explore-toevoegen-knop").addEventListener("click", async () => {
+  const deck = voegExploreDeckToe({
+    naam: $("#explore-nieuw-naam").value, maker: $("#explore-nieuw-maker").value,
+    formaat: $("#explore-nieuw-formaat").value,
+    bracket: $("#explore-nieuw-bracket").value,
+    tekst: $("#explore-nieuw-lijst").value,
+  });
+  if (!deck) return toast("Plak eerst een decklijst");
+  $("#explore-status").textContent = "Deck toegevoegd, kaartinfo ophalen bij Scryfall…";
+  await haalScryfallInfo(deck.cards.map((k) => k.name));
+  $("#explore-nieuw-lijst").value = "";
+  $("#explore-status").textContent =
+    `"${deck.name}" staat in Explore met ${deck.cards.reduce((s, k) => s + k.qty, 0)} kaarten.`;
+  tekenExplore(); toast("Deck toegevoegd aan Explore");
+});
+$("#explore-bestand").addEventListener("change", async (e) => {
+  const bestand = e.target.files[0]; e.target.value = "";
+  if (!bestand) return;
+  const tekst = await bestand.text();
+  if (/\.csv$/i.test(bestand.name) || /^[^,\n]*,/.test(tekst.split("\n")[0])) {
+    const records = parseCsv(tekst);
+    const naamKolom = Object.keys(records[0] || {}).find((k) => /name|naam/i.test(k));
+    const aantalKolom = Object.keys(records[0] || {}).find((k) => /quantity|aantal|count/i.test(k));
+    $("#explore-nieuw-lijst").value = naamKolom
+      ? records.filter((r) => r[naamKolom])
+          .map((r) => `${parseInt(r[aantalKolom], 10) || 1} ${r[naamKolom]}`).join("\n")
+      : tekst;
+  } else $("#explore-nieuw-lijst").value = tekst;
+  if (!$("#explore-nieuw-naam").value)
+    $("#explore-nieuw-naam").value = bestand.name.replace(/\.(txt|csv)$/i, "");
+  toast("Bestand geladen; tik op Voeg toe aan Explore");
+});
+window.MagicExplore = {alleExploreDecks, filterExploreDecks, voegExploreDeckToe,
+  openExploreDeck, tekenExplore, moxfieldExploreUrl, voorbeeldDeck};
+tekenExplore();
+
 window.MagicCommander = {parseDecklist, matchDeck, deckStatistieken, edhrecSlug,
   edhrecCommanderUrl, edhrecKaartUrl, deckWaarschuwingen, deckTekst, deckCsv,
   zetHuidigDeck:(d)=>{huidigDeck=d;}, huidigDeck:()=>huidigDeck};

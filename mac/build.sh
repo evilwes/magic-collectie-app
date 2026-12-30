@@ -4,6 +4,7 @@
 # Werkt in de repo-map waar main.swift, Info.plist en web/ naast elkaar staan.
 set -euo pipefail
 cd "$(dirname "$0")"
+VERSIE=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Info.plist)
 
 echo "App bouwen..."
 rm -rf "Magic Collectie.app"
@@ -34,10 +35,10 @@ iconutil -c icns /tmp/MagicAppIcon.iconset -o "Magic Collectie.app/Contents/Reso
 codesign --force --deep --sign - "Magic Collectie.app"
 
 echo "DMG maken..."
-rm -rf dmg-src "MagicCollectie-1.2.0-macos-arm64.dmg"
+rm -rf dmg-src "MagicCollectie-${VERSIE}-macos-arm64.dmg"
 mkdir -p dmg-src
 cp -R "Magic Collectie.app" dmg-src/
 ln -s /Applications dmg-src/Applications
 hdiutil create -volname "Magic Collectie" -srcfolder dmg-src -ov -format UDZO \
-  "MagicCollectie-1.2.0-macos-arm64.dmg"
-echo "Klaar: Magic Collectie.app en MagicCollectie-1.2.0-macos-arm64.dmg staan in deze map."
+  "MagicCollectie-${VERSIE}-macos-arm64.dmg"
+echo "Klaar: Magic Collectie.app en MagicCollectie-${VERSIE}-macos-arm64.dmg staan in deze map."
