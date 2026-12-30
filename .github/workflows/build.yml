@@ -29,7 +29,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: windows-exe
-          path: windows/dist/MagicCollectie-1.2.0-windows.exe
+          path: windows/dist/MagicCollectie-*-windows.exe
   macos:
     runs-on: macos-15-intel
     steps:
@@ -39,23 +39,27 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: mac-dmg
-          path: mac/MagicCollectie-1.2.0-macos-arm64.dmg
+          path: mac/MagicCollectie-*-macos-arm64.dmg
   release:
     needs: [windows, macos]
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v4
+      - name: Versie lezen uit package.json
+        id: versie
+        run: echo "versie=$(node -p "require('./windows/package.json').version")" >> "$GITHUB_OUTPUT"
       - uses: actions/download-artifact@v4
         with:
           merge-multiple: true
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.2.0
-          name: Magic Collectie 1.2.0 (Windows en Mac)
+          tag_name: v${{ steps.versie.outputs.versie }}
+          name: Magic Collectie ${{ steps.versie.outputs.versie }} (Windows en Mac)
           body: |
             Download Magic Collectie voor Windows (.exe) of Mac (.dmg).
             De app start met een lege collectie; voeg je eigen kaarten toe.
             Installatie-uitleg staat op de startpagina van deze repo.
           files: |
-            MagicCollectie-1.2.0-windows.exe
-            MagicCollectie-1.2.0-macos-arm64.dmg
+            MagicCollectie-${{ steps.versie.outputs.versie }}-windows.exe
+            MagicCollectie-${{ steps.versie.outputs.versie }}-macos-arm64.dmg
